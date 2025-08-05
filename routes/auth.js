@@ -3,10 +3,15 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
+const authMiddleware = require("../middleware/authMiddleware");
+const adminMiddleware = require("../middleware/adminMiddleware");
+
 const router = express.Router();
 
-// @route   POST /api/auth/register
-// @desc    Register user or admin
+/**
+ * @route   POST /api/auth/register
+ * @desc    Register user or admin
+ */
 router.post("/register", async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
@@ -39,8 +44,10 @@ router.post("/register", async (req, res) => {
   }
 });
 
-// @route   POST /api/auth/login
-// @desc    Login user/admin and get token
+/**
+ * @route   POST /api/auth/login
+ * @desc    Login user/admin and get token
+ */
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -77,6 +84,19 @@ router.post("/login", async (req, res) => {
       }
     });
 
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+});
+
+/**
+ * @route   GET /api/auth/users
+ * @desc    Get all users (Admin only)
+ */
+router.get("/users", authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const users = await User.find({ role: "user" }).select("name email");
+    res.json(users);
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
   }
